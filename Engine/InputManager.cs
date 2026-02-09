@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 
-namespace RetroGame.Engine;
+namespace RetroGame;
 
 public enum GameAction
 {
@@ -17,12 +17,7 @@ public enum GameAction
 
 public class InputManager
 {
-    private KeyboardState _currentKeyboard;
-    private KeyboardState _previousKeyboard;
-    private GamePadState _currentGamePad;
-    private GamePadState _previousGamePad;
-
-    private readonly Dictionary<GameAction, Keys[]> _keyboardBindings = new()
+    private static readonly Dictionary<GameAction, Keys[]> _keyboardMap = new()
     {
         [GameAction.MoveUp] = [Keys.W, Keys.Up],
         [GameAction.MoveDown] = [Keys.S, Keys.Down],
@@ -33,7 +28,7 @@ public class InputManager
         [GameAction.Confirm] = [Keys.Enter, Keys.Space],
     };
 
-    private readonly Dictionary<GameAction, Buttons[]> _gamepadBindings = new()
+    private static readonly Dictionary<GameAction, Buttons[]> _gamepadMap = new()
     {
         [GameAction.MoveUp] = [Buttons.DPadUp, Buttons.LeftThumbstickUp],
         [GameAction.MoveDown] = [Buttons.DPadDown, Buttons.LeftThumbstickDown],
@@ -44,17 +39,22 @@ public class InputManager
         [GameAction.Confirm] = [Buttons.A, Buttons.Start],
     };
 
+    private KeyboardState _currentKeyboard;
+    private KeyboardState _previousKeyboard;
+    private GamePadState _currentGamepad;
+    private GamePadState _previousGamepad;
+
     public void Update()
     {
         _previousKeyboard = _currentKeyboard;
-        _previousGamePad = _currentGamePad;
+        _previousGamepad = _currentGamepad;
         _currentKeyboard = Keyboard.GetState();
-        _currentGamePad = GamePad.GetState(PlayerIndex.One);
+        _currentGamepad = GamePad.GetState(PlayerIndex.One);
     }
 
-    public bool IsActionHeld(GameAction action)
+    public bool IsActionDown(GameAction action)
     {
-        if (_keyboardBindings.TryGetValue(action, out var keys))
+        if (_keyboardMap.TryGetValue(action, out var keys))
         {
             foreach (var key in keys)
             {
@@ -63,11 +63,11 @@ public class InputManager
             }
         }
 
-        if (_gamepadBindings.TryGetValue(action, out var buttons))
+        if (_gamepadMap.TryGetValue(action, out var buttons))
         {
             foreach (var button in buttons)
             {
-                if (_currentGamePad.IsButtonDown(button))
+                if (_currentGamepad.IsButtonDown(button))
                     return true;
             }
         }
@@ -77,7 +77,7 @@ public class InputManager
 
     public bool IsActionPressed(GameAction action)
     {
-        if (_keyboardBindings.TryGetValue(action, out var keys))
+        if (_keyboardMap.TryGetValue(action, out var keys))
         {
             foreach (var key in keys)
             {
@@ -86,34 +86,11 @@ public class InputManager
             }
         }
 
-        if (_gamepadBindings.TryGetValue(action, out var buttons))
+        if (_gamepadMap.TryGetValue(action, out var buttons))
         {
             foreach (var button in buttons)
             {
-                if (_currentGamePad.IsButtonDown(button) && !_previousGamePad.IsButtonDown(button))
-                    return true;
-            }
-        }
-
-        return false;
-    }
-
-    public bool IsActionReleased(GameAction action)
-    {
-        if (_keyboardBindings.TryGetValue(action, out var keys))
-        {
-            foreach (var key in keys)
-            {
-                if (!_currentKeyboard.IsKeyDown(key) && _previousKeyboard.IsKeyDown(key))
-                    return true;
-            }
-        }
-
-        if (_gamepadBindings.TryGetValue(action, out var buttons))
-        {
-            foreach (var button in buttons)
-            {
-                if (!_currentGamePad.IsButtonDown(button) && _previousGamePad.IsButtonDown(button))
+                if (_currentGamepad.IsButtonDown(button) && !_previousGamepad.IsButtonDown(button))
                     return true;
             }
         }
@@ -125,21 +102,21 @@ public class InputManager
     {
         var movement = Vector2.Zero;
 
-        if (IsActionHeld(GameAction.MoveUp)) movement.Y -= 1f;
-        if (IsActionHeld(GameAction.MoveDown)) movement.Y += 1f;
-        if (IsActionHeld(GameAction.MoveLeft)) movement.X -= 1f;
-        if (IsActionHeld(GameAction.MoveRight)) movement.X += 1f;
+        if (IsActionDown(GameAction.MoveUp)) movement.Y -= 1f;
+        if (IsActionDown(GameAction.MoveDown)) movement.Y += 1f;
+        if (IsActionDown(GameAction.MoveLeft)) movement.X -= 1f;
+        if (IsActionDown(GameAction.MoveRight)) movement.X += 1f;
 
-        // Include analog stick input from gamepad
-        var thumbstick = _currentGamePad.ThumbSticks.Left;
-        if (thumbstick.LengthSquared() > 0.04f)
-        {
-            movement.X += thumbstick.X;
-            movement.Y -= thumbstick.Y; // Y is inverted on gamepads
-        }
-
-        if (movement.LengthSquared() > 1f)
+        // Normalize diagonal movement
+        if (movement.LengthSquared() > 0f)
             movement.Normalize();
+
+        // Also factor in analog stick
+        var stick = _currentGamepad.ThumbSticks.Left;
+        if (stick.LengthSquared() > 0.04f) // Dead zone
+        {
+            movement = new Vector2(stick.X, -stick.Y); // Y is inverted on gamepad
+        }
 
         return movement;
     }

@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace RetroGame.Scenes;
+namespace RetroGame;
 
 public abstract class Scene
 {

@@ -1,12 +1,13 @@
 using System;
 using Microsoft.Xna.Framework;
 
-namespace RetroGame.Engine;
+namespace RetroGame;
 
 public class Camera2D
 {
     private Vector2 _position;
     private float _shakeIntensity;
+    private float _shakeDuration;
     private float _shakeTimer;
     private readonly Random _random = new();
 
@@ -20,26 +21,29 @@ public class Camera2D
     {
         get
         {
-            var offset = Vector2.Zero;
+            var shakeOffset = Vector2.Zero;
             if (_shakeTimer > 0f)
             {
-                offset = new Vector2(
-                    (float)(_random.NextDouble() * 2 - 1) * _shakeIntensity,
-                    (float)(_random.NextDouble() * 2 - 1) * _shakeIntensity
+                var progress = _shakeTimer / _shakeDuration;
+                var currentIntensity = _shakeIntensity * progress;
+                shakeOffset = new Vector2(
+                    (float)(_random.NextDouble() * 2 - 1) * currentIntensity,
+                    (float)(_random.NextDouble() * 2 - 1) * currentIntensity
                 );
             }
 
-            return Matrix.CreateTranslation(
-                -_position.X + offset.X,
-                -_position.Y + offset.Y,
-                0f
-            );
+            var offset = -_position + shakeOffset;
+            return Matrix.CreateTranslation(new Vector3(
+                MathF.Round(offset.X),
+                MathF.Round(offset.Y),
+                0f));
         }
     }
 
     public void Shake(float intensity, float durationSeconds)
     {
         _shakeIntensity = intensity;
+        _shakeDuration = durationSeconds;
         _shakeTimer = durationSeconds;
     }
 
@@ -48,11 +52,8 @@ public class Camera2D
         if (_shakeTimer > 0f)
         {
             _shakeTimer -= (float)gameTime.ElapsedGameTime.TotalSeconds;
-            if (_shakeTimer <= 0f)
-            {
+            if (_shakeTimer < 0f)
                 _shakeTimer = 0f;
-                _shakeIntensity = 0f;
-            }
         }
     }
 }

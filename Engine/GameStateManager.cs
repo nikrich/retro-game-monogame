@@ -2,36 +2,40 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using RetroGame.Scenes;
 
-namespace RetroGame.Engine;
+namespace RetroGame;
 
 public class GameStateManager
 {
-    private readonly Dictionary<string, Scene> _scenes = new();
+    private readonly Dictionary<string, Scene> _scenes = [];
     private Scene? _currentScene;
-    private string? _currentSceneName;
+    private Scene? _pendingScene;
 
-    public string? CurrentSceneName => _currentSceneName;
+    public Scene? CurrentScene => _currentScene;
 
     public void RegisterScene(string name, Scene scene)
     {
         _scenes[name] = scene;
     }
 
-    public void ChangeScene(string name)
+    public void TransitionTo(string sceneName)
     {
-        if (!_scenes.TryGetValue(name, out var nextScene))
-            throw new ArgumentException($"Scene '{name}' not registered.");
+        if (!_scenes.TryGetValue(sceneName, out var scene))
+            throw new ArgumentException($"Scene '{sceneName}' not registered.", nameof(sceneName));
 
-        _currentScene?.Exit();
-        _currentScene = nextScene;
-        _currentSceneName = name;
-        _currentScene.Enter();
+        _pendingScene = scene;
     }
 
     public void Update(GameTime gameTime)
     {
+        if (_pendingScene is not null)
+        {
+            _currentScene?.Exit();
+            _currentScene = _pendingScene;
+            _pendingScene = null;
+            _currentScene.Enter();
+        }
+
         _currentScene?.Update(gameTime);
     }
 
