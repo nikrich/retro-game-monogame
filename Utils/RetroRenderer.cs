@@ -2,30 +2,34 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace RetroGame;
+namespace RetroGame.Utils;
 
 public class RetroRenderer
 {
     public const int InternalWidth = 320;
     public const int InternalHeight = 180;
 
+    private readonly GraphicsDeviceManager _graphics;
     private readonly GraphicsDevice _graphicsDevice;
-    private readonly RenderTarget2D _renderTarget;
+    private RenderTarget2D _renderTarget;
 
     public RenderTarget2D RenderTarget => _renderTarget;
 
-    public RetroRenderer(GraphicsDevice graphicsDevice)
+    public RetroRenderer(GraphicsDeviceManager graphics, GraphicsDevice graphicsDevice)
     {
+        _graphics = graphics;
         _graphicsDevice = graphicsDevice;
-        _renderTarget = new RenderTarget2D(
-            graphicsDevice,
-            InternalWidth,
-            InternalHeight,
-            false,
-            SurfaceFormat.Color,
-            DepthFormat.None,
-            0,
-            RenderTargetUsage.DiscardContents);
+        _renderTarget = new RenderTarget2D(graphicsDevice, InternalWidth, InternalHeight);
+
+        ApplyWindowSize();
+    }
+
+    private void ApplyWindowSize()
+    {
+        // Start with 4x scale (1280x720)
+        _graphics.PreferredBackBufferWidth = InternalWidth * 4;
+        _graphics.PreferredBackBufferHeight = InternalHeight * 4;
+        _graphics.ApplyChanges();
     }
 
     public void BeginDraw()
@@ -39,36 +43,22 @@ public class RetroRenderer
         _graphicsDevice.SetRenderTarget(null);
         _graphicsDevice.Clear(Color.Black);
 
-        var (destRect, _) = CalculateScaledDestination();
+        var viewport = _graphicsDevice.Viewport;
+        int scale = Math.Min(viewport.Width / InternalWidth, viewport.Height / InternalHeight);
+        scale = Math.Max(scale, 1);
+
+        int scaledWidth = InternalWidth * scale;
+        int scaledHeight = InternalHeight * scale;
+        int offsetX = (viewport.Width - scaledWidth) / 2;
+        int offsetY = (viewport.Height - scaledHeight) / 2;
+
+        var destRect = new Rectangle(offsetX, offsetY, scaledWidth, scaledHeight);
 
         spriteBatch.Begin(
             samplerState: SamplerState.PointClamp,
-            blendState: BlendState.Opaque);
+            blendState: BlendState.Opaque
+        );
         spriteBatch.Draw(_renderTarget, destRect, Color.White);
         spriteBatch.End();
-    }
-
-    public (Rectangle destination, int scale) CalculateScaledDestination()
-    {
-        var viewport = _graphicsDevice.Viewport;
-        var scaleX = viewport.Width / InternalWidth;
-        var scaleY = viewport.Height / InternalHeight;
-        var scale = Math.Max(1, Math.Min(scaleX, scaleY));
-
-        var scaledWidth = InternalWidth * scale;
-        var scaledHeight = InternalHeight * scale;
-        var x = (viewport.Width - scaledWidth) / 2;
-        var y = (viewport.Height - scaledHeight) / 2;
-
-        return (new Rectangle(x, y, scaledWidth, scaledHeight), scale);
-    }
-
-    public static void ConfigureGraphics(GraphicsDeviceManager graphics)
-    {
-        const int defaultScale = 4;
-        graphics.PreferredBackBufferWidth = InternalWidth * defaultScale;
-        graphics.PreferredBackBufferHeight = InternalHeight * defaultScale;
-        graphics.SynchronizeWithVerticalRetrace = true;
-        graphics.ApplyChanges();
     }
 }

@@ -1,5 +1,8 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using RetroGame.Engine;
+using RetroGame.Scenes;
+using RetroGame.Utils;
 
 namespace RetroGame;
 
@@ -7,7 +10,7 @@ public class Game1 : Game
 {
     private readonly GraphicsDeviceManager _graphics;
     private SpriteBatch _spriteBatch = null!;
-    private RetroRenderer _retroRenderer = null!;
+    private RetroRenderer _renderer = null!;
 
     public InputManager Input { get; } = new();
     public GameStateManager StateManager { get; } = new();
@@ -24,21 +27,21 @@ public class Game1 : Game
 
     protected override void Initialize()
     {
-        RetroRenderer.ConfigureGraphics(_graphics);
-
         base.Initialize();
     }
 
     protected override void LoadContent()
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
-        _retroRenderer = new RetroRenderer(GraphicsDevice);
+        _renderer = new RetroRenderer(_graphics, GraphicsDevice);
 
-        StateManager.RegisterScene("menu", new MenuScene(this));
-        StateManager.RegisterScene("gameplay", new GameplayScene(this));
-        StateManager.RegisterScene("gameover", new GameOverScene(this));
+        // Register scenes
+        StateManager.RegisterScene("menu", new MenuScene(this, Input));
+        StateManager.RegisterScene("gameplay", new GameplayScene(this, Input, Camera));
+        StateManager.RegisterScene("gameover", new GameOverScene(this, Input));
 
-        StateManager.TransitionTo("menu");
+        // Start at menu
+        StateManager.ChangeScene("menu");
     }
 
     protected override void Update(GameTime gameTime)
@@ -52,18 +55,16 @@ public class Game1 : Game
 
     protected override void Draw(GameTime gameTime)
     {
-        _retroRenderer.BeginDraw();
+        _renderer.BeginDraw();
 
         _spriteBatch.Begin(
-            sortMode: SpriteSortMode.Deferred,
             samplerState: SamplerState.PointClamp,
-            transformMatrix: Camera.TransformMatrix);
-
+            transformMatrix: Camera.TransformMatrix
+        );
         StateManager.Draw(_spriteBatch, gameTime);
-
         _spriteBatch.End();
 
-        _retroRenderer.EndDraw(_spriteBatch);
+        _renderer.EndDraw(_spriteBatch);
 
         base.Draw(gameTime);
     }
