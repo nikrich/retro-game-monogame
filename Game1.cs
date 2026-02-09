@@ -1,24 +1,30 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
 
 namespace RetroGame;
 
 public class Game1 : Game
 {
-    private GraphicsDeviceManager _graphics;
-    private SpriteBatch _spriteBatch;
+    private readonly GraphicsDeviceManager _graphics;
+    private SpriteBatch _spriteBatch = null!;
+    private RetroRenderer _retroRenderer = null!;
+
+    public InputManager Input { get; } = new();
+    public GameStateManager StateManager { get; } = new();
+    public Camera2D Camera { get; } = new();
 
     public Game1()
     {
         _graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
-        IsMouseVisible = true;
+        IsMouseVisible = false;
+        Window.AllowUserResizing = true;
+        Window.Title = "RetroGame";
     }
 
     protected override void Initialize()
     {
-        // TODO: Add your initialization logic here
+        RetroRenderer.ConfigureGraphics(_graphics);
 
         base.Initialize();
     }
@@ -26,25 +32,38 @@ public class Game1 : Game
     protected override void LoadContent()
     {
         _spriteBatch = new SpriteBatch(GraphicsDevice);
+        _retroRenderer = new RetroRenderer(GraphicsDevice);
 
-        // TODO: use this.Content to load your game content here
+        StateManager.RegisterScene("menu", new MenuScene(this));
+        StateManager.RegisterScene("gameplay", new GameplayScene(this));
+        StateManager.RegisterScene("gameover", new GameOverScene(this));
+
+        StateManager.TransitionTo("menu");
     }
 
     protected override void Update(GameTime gameTime)
     {
-        if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
-            Exit();
-
-        // TODO: Add your update logic here
+        Input.Update();
+        Camera.Update(gameTime);
+        StateManager.Update(gameTime);
 
         base.Update(gameTime);
     }
 
     protected override void Draw(GameTime gameTime)
     {
-        GraphicsDevice.Clear(Color.CornflowerBlue);
+        _retroRenderer.BeginDraw();
 
-        // TODO: Add your drawing code here
+        _spriteBatch.Begin(
+            sortMode: SpriteSortMode.Deferred,
+            samplerState: SamplerState.PointClamp,
+            transformMatrix: Camera.TransformMatrix);
+
+        StateManager.Draw(_spriteBatch, gameTime);
+
+        _spriteBatch.End();
+
+        _retroRenderer.EndDraw(_spriteBatch);
 
         base.Draw(gameTime);
     }
