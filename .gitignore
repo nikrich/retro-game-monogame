@@ -1,0 +1,25 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.db
+.vs/
+
+## MonoGame Content Builder
+*.mgstats
+
+## OS
+.DS_Store
+Thumbs.db
+
+## IDE
+.idea/
+*.sln.iml
